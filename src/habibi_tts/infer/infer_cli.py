@@ -193,7 +193,7 @@ ckpt_file = args.ckpt_file or config.get("ckpt_file", "")
 vocab_file = args.vocab_file or config.get("vocab_file", "")
 
 dialect = args.dialect or config.get("dialect", "UNK")
-assert dialect in ["UNK", "MSA", "SAU", "UAE", "ALG", "IRQ", "EGY", "IRQ", "OMN", "TUN", "LEV", "SDN", "LBY"], (
+assert dialect in ["UNK", "MSA", "SAU", "UAE", "ALG", "IRQ", "EGY", "MAR", "OMN", "TUN", "LEV", "SDN", "LBY"], (
     f"[Code infer_cli.py] unexpected dialect choice: {dialect}"
 )
 
@@ -280,7 +280,7 @@ if not ckpt_file:
     elif model == "Specialized":
         if dialect in ["MSA", "SAU"]:
             ckpt_step = 200000
-        elif dialect in ["UAE", "ALG", "IRQ", "EGY", "IRQ"]:
+        elif dialect in ["UAE", "ALG", "IRQ", "EGY", "MAR"]:
             ckpt_step = 100000
         else:  # "UNK", "OMN", "TUN", "LEV", "SDN", "LBY" has no available specialized pretrained
             raise AttributeError(
