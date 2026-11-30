@@ -74,7 +74,7 @@ def run(accelerator):
     elif model == "Specialized":
         if dialect in ["MSA", "SAU"]:
             ckpt_step = 200000
-        elif dialect in ["UAE", "ALG", "IRQ", "EGY", "IRQ"]:
+        elif dialect in ["UAE", "ALG", "IRQ", "EGY", "MAR"]:
             ckpt_step = 100000
         else:
             raise ValueError(f"[Code 1_infer_batch.py] unexpected dialect choice: {dialect}")
