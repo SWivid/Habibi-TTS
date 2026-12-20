@@ -85,31 +85,25 @@ tts_ckpts = {
 }
 
 
-def get_tts_model(name):
-    # downloaded on first use, so a lazy-loading app fetches only the checkpoints it is asked for
+@lru_cache(maxsize=None)
+def get_tts_paths(name):
     folder, step = tts_ckpts[name]
     model_path = str(cached_path(f"hf://SWivid/Habibi-TTS/{folder}/model_{step}.safetensors"))
     vocab_path = str(cached_path(f"hf://SWivid/Habibi-TTS/{folder}/vocab.txt"))
+    return model_path, vocab_path
+
+
+def get_tts_model(name):
+    model_path, vocab_path = get_tts_paths(name)
     return load_model(DiT, v1_base_cfg, model_path, vocab_file=vocab_path)
 
 
-# eager: every model is downloaded and loaded at start; lazy: a name, loaded when generating
+# eager mode stores model instances, lazy mode stores names until inference.
 def tts_model(name):
     return name if lazy_load_model else get_tts_model(name)
 
 
 unified_model = tts_model("Unified")
-
-# lazy: keep the last loaded model, so the next generation with it does not load it again
-last_lazy_model = {}
-
-
-def get_lazy_model(name):
-    if name not in last_lazy_model:
-        last_lazy_model.clear()
-        last_lazy_model[name] = get_tts_model(name)
-    return last_lazy_model[name]
-
 
 tts_lang_model_collections = {
     "MSA (Modern Standard Arabic)": {
@@ -266,7 +260,7 @@ def infer(
 
     model = tts_lang_model_collections[tts_lang_choice][tts_model_choice]
     if lazy_load_model:
-        model = get_lazy_model(model)
+        model = get_tts_model(model)
 
     if tts_model_choice == "Specialized":
         dialect_id = None
