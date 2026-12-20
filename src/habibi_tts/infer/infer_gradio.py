@@ -71,78 +71,68 @@ else:
 
 # common used configs and vocabs
 v1_base_cfg = dict(dim=1024, depth=22, heads=16, ff_mult=2, text_dim=512, conv_layers=4)
-uni_vocab_path = str(cached_path("hf://SWivid/Habibi-TTS/Unified/vocab.txt"))
-alg_vocab_path = str(cached_path("hf://SWivid/Habibi-TTS/Specialized/ALG/vocab.txt"))
-egy_vocab_path = str(cached_path("hf://SWivid/Habibi-TTS/Specialized/EGY/vocab.txt"))
-irq_vocab_path = str(cached_path("hf://SWivid/Habibi-TTS/Specialized/IRQ/vocab.txt"))
-mar_vocab_path = str(cached_path("hf://SWivid/Habibi-TTS/Specialized/MAR/vocab.txt"))
-msa_vocab_path = str(cached_path("hf://SWivid/Habibi-TTS/Specialized/MSA/vocab.txt"))
-sau_vocab_path = str(cached_path("hf://SWivid/Habibi-TTS/Specialized/SAU/vocab.txt"))
-uae_vocab_path = str(cached_path("hf://SWivid/Habibi-TTS/Specialized/UAE/vocab.txt"))
 
-# text-to-speech language model gallery
-uni_model_path = str(cached_path("hf://SWivid/Habibi-TTS/Unified/model_200000.safetensors"))
-alg_model_path = str(cached_path("hf://SWivid/Habibi-TTS/Specialized/ALG/model_100000.safetensors"))
-egy_model_path = str(cached_path("hf://SWivid/Habibi-TTS/Specialized/EGY/model_100000.safetensors"))
-irq_model_path = str(cached_path("hf://SWivid/Habibi-TTS/Specialized/IRQ/model_100000.safetensors"))
-mar_model_path = str(cached_path("hf://SWivid/Habibi-TTS/Specialized/MAR/model_100000.safetensors"))
-msa_model_path = str(cached_path("hf://SWivid/Habibi-TTS/Specialized/MSA/model_200000.safetensors"))
-sau_model_path = str(cached_path("hf://SWivid/Habibi-TTS/Specialized/SAU/model_200000.safetensors"))
-uae_model_path = str(cached_path("hf://SWivid/Habibi-TTS/Specialized/UAE/model_100000.safetensors"))
+# text-to-speech language model gallery: (folder, training step) on the hub
+tts_ckpts = {
+    "Unified": ("Unified", 200000),
+    "ALG": ("Specialized/ALG", 100000),
+    "EGY": ("Specialized/EGY", 100000),
+    "IRQ": ("Specialized/IRQ", 100000),
+    "MAR": ("Specialized/MAR", 100000),
+    "MSA": ("Specialized/MSA", 200000),
+    "SAU": ("Specialized/SAU", 200000),
+    "UAE": ("Specialized/UAE", 100000),
+}
 
-unified_model = (
-    load_model(
-        DiT,
-        v1_base_cfg,
-        uni_model_path,
-        vocab_file=uni_vocab_path,
-    )
-    if not lazy_load_model
-    else [uni_model_path, uni_vocab_path]
-)
+
+@lru_cache(maxsize=None)
+def get_tts_paths(name):
+    folder, step = tts_ckpts[name]
+    model_path = str(cached_path(f"hf://SWivid/Habibi-TTS/{folder}/model_{step}.safetensors"))
+    vocab_path = str(cached_path(f"hf://SWivid/Habibi-TTS/{folder}/vocab.txt"))
+    return model_path, vocab_path
+
+
+def get_tts_model(name):
+    model_path, vocab_path = get_tts_paths(name)
+    return load_model(DiT, v1_base_cfg, model_path, vocab_file=vocab_path)
+
+
+# eager mode stores model instances, lazy mode stores names until inference.
+def tts_model(name):
+    return name if lazy_load_model else get_tts_model(name)
+
+
+unified_model = tts_model("Unified")
 
 tts_lang_model_collections = {
     "MSA (Modern Standard Arabic)": {
         "Unified": unified_model,
-        "Specialized": [msa_model_path, msa_vocab_path]
-        if lazy_load_model
-        else load_model(DiT, v1_base_cfg, msa_model_path, vocab_file=msa_vocab_path),
+        "Specialized": tts_model("MSA"),
     },
     "SAU (Najdi, Hijazi, Gulf, etc.)": {
         "Unified": unified_model,
-        "Specialized": [sau_model_path, sau_vocab_path]
-        if lazy_load_model
-        else load_model(DiT, v1_base_cfg, sau_model_path, vocab_file=sau_vocab_path),
+        "Specialized": tts_model("SAU"),
     },
     "UAE (Emirati)": {
         "Unified": unified_model,
-        "Specialized": [uae_model_path, uae_vocab_path]
-        if lazy_load_model
-        else load_model(DiT, v1_base_cfg, uae_model_path, vocab_file=uae_vocab_path),
+        "Specialized": tts_model("UAE"),
     },
     "ALG (Algerian & Algerian Saharan)": {
         "Unified": unified_model,
-        "Specialized": [alg_model_path, alg_vocab_path]
-        if lazy_load_model
-        else load_model(DiT, v1_base_cfg, alg_model_path, vocab_file=alg_vocab_path),
+        "Specialized": tts_model("ALG"),
     },
     "IRQ (Mesopotamian & North Mesopotamian)": {
         "Unified": unified_model,
-        "Specialized": [irq_model_path, irq_vocab_path]
-        if lazy_load_model
-        else load_model(DiT, v1_base_cfg, irq_model_path, vocab_file=irq_vocab_path),
+        "Specialized": tts_model("IRQ"),
     },
     "EGY (Egyptian, Saidi, etc.)": {
         "Unified": unified_model,
-        "Specialized": [egy_model_path, egy_vocab_path]
-        if lazy_load_model
-        else load_model(DiT, v1_base_cfg, egy_model_path, vocab_file=egy_vocab_path),
+        "Specialized": tts_model("EGY"),
     },
     "MAR (Moroccan or Darija)": {
         "Unified": unified_model,
-        "Specialized": [mar_model_path, mar_vocab_path]
-        if lazy_load_model
-        else load_model(DiT, v1_base_cfg, mar_model_path, vocab_file=mar_vocab_path),
+        "Specialized": tts_model("MAR"),
     },
     "OMN (Omani, Dhofari, etc.)": {
         "Unified": unified_model,
@@ -268,16 +258,9 @@ def infer(
 
     ref_audio, ref_text = preprocess_ref_audio_text(ref_audio_orig, ref_text, show_info=show_info)
 
-    if not lazy_load_model:
-        model = tts_lang_model_collections[tts_lang_choice][tts_model_choice]
-    else:
-        model_path, vocab_path = tts_lang_model_collections[tts_lang_choice][tts_model_choice]
-        model = load_model(
-            DiT,
-            v1_base_cfg,
-            model_path,
-            vocab_file=vocab_path,
-        )
+    model = tts_lang_model_collections[tts_lang_choice][tts_model_choice]
+    if lazy_load_model:
+        model = get_tts_model(model)
 
     if tts_model_choice == "Specialized":
         dialect_id = None
